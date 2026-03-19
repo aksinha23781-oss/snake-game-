@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Garden Snake 🌿</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap');
+
+  :root {
+    --bg: #f5f0e8;
+    --panel: #fffdf7;
+    --green-dark: #2d5a27;
+    --green-mid: #4a8c42;
+    --green-light: #7bc46f;
+    --green-pale: #c8e6c2;
+    --amber: #c97b2a;
+    --amber-light: #f0c060;
+    --soil: #8b5e3c;
+    --sky: #b8dce8;
+    --text: #2a1f12;
+    --text-light: #6b5040;
+    --shadow: rgba(45, 90, 39, 0.18);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Lora', Georgia, serif;
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background-image:
+      radial-gradient(circle at 20% 20%, #d4edcc 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, #e8d4b0 0%, transparent 50%),
+      radial-gradient(circle at 50% 50%, #f5f0e8 0%, transparent 70%);
+  }
+
+  h1 {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: clamp(2rem, 5vw, 3rem);
+    color: var(--green-dark);
+    text-align: center;
+    margin-bottom: 4px;
+    letter-spacing: 1px;
+    text-shadow: 1px 2px 4px var(--shadow);
+  }
+
+  .tagline {
+    font-style: italic;
+    color: var(--text-light);
+    font-size: 1rem;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  .game-wrapper {
+    background: var(--panel);
+    border-radius: 24px;
+    padding: 24px;
+    box-shadow: 0 8px 40px var(--shadow), 0 2px 0 var(--green-pale);
+    border: 2px solid var(--green-pale);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    max-width: 560px;
+    width: 100%;
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 24px;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .stat-box {
+    text-align: center;
+    background: var(--green-pale);
+    border-radius: 14px;
+    padding: 10px 22px;
+    flex: 1;
+  }
+
+  .stat-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--green-dark);
+    font-weight: 600;
+  }
+
+  .stat-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    color: var(--green-dark);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  #canvas {
+    border-radius: 16px;
+    display: block;
+    border: 3px solid var(--green-mid);
+    box-shadow: 0 4px 20px var(--shadow), inset 0 0 20px rgba(120,180,100,0.08);
+    cursor: none;
+    touch-action: none;
+  }
+
+  .controls-hint {
+    font-size: 0.88rem;
+    color: var(--text-light);
+    text-align: center;
+    font-style: italic;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  button {
+    font-family: 'Lora', serif;
+    font-size: 1rem;
+    border: none;
+    border-radius: 50px;
+    padding: 12px 30px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  .btn-primary {
+    background: var(--green-dark);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(45,90,39,0.3);
+  }
+  .btn-primary:hover { background: var(--green-mid); transform: translateY(-1px); }
+
+  .btn-secondary {
+    background: var(--amber-light);
+    color: var(--text);
+    box-shadow: 0 4px 12px rgba(201,123,42,0.2);
+  }
+  .btn-secondary:hover { background: var(--amber); color: #fff; transform: translateY(-1px); }
+
+  .speed-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.9rem;
+    color: var(--text-light);
+  }
+  .speed-row label { font-weight: 600; }
+  .speed-btn {
+    padding: 6px 16px;
+    font-size: 0.85rem;
+    border-radius: 50px;
+    background: var(--green-pale);
+    color: var(--green-dark);
+    font-family: 'Lora', serif;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-weight: 600;
+  }
+  .speed-btn.active {
+    background: var(--green-dark);
+    color: #fff;
+    border-color: var(--green-dark);
+  }
+  .speed-btn:hover:not(.active) { border-color: var(--green-mid); }
+
+  /* D-Pad for mobile */
+  .dpad {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .dpad-row { display: flex; gap: 4px; }
+  .dpad-btn {
+    width: 62px; height: 62px;
+    background: var(--green-dark);
+    color: #fff;
+    font-size: 1.6rem;
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    box-shadow: 0 4px 10px var(--shadow);
+    transition: background 0.1s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .dpad-btn:active { background: var(--green-mid); transform: scale(0.93); }
+
+  #overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: rgba(245,240,232,0.92);
+    border-radius: 14px;
+    gap: 12px;
+    z-index: 10;
+    backdrop-filter: blur(3px);
+  }
+
+  .canvas-container { position: relative; }
+
+  .overlay-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    color: var(--green-dark);
+    font-weight: 700;
+  }
+
+  .overlay-msg {
+    font-size: 1rem;
+    color: var(--text-light);
+    font-style: italic;
+    text-align: center;
+    padding: 0 20px;
+  }
+
+  .overlay-score {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.5rem;
+    color: var(--amber);
+    font-weight: 700;
+  }
+
+  @media (max-width: 480px) {
+    .dpad { display: flex; }
+    .controls-hint { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<h1>🌿 Garden Snake</h1>
+<p class="tagline">A peaceful little game for a peaceful mind</p>
+
+<div class="game-wrapper">
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-label">Score</div>
+      <div class="stat-value" id="score">0</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Best</div>
+      <div class="stat-value" id="best">0</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Apples</div>
+      <div class="stat-value" id="apples">0</div>
+    </div>
+  </div>
+
+  <div class="speed-row">
+    <label>Speed:</label>
+    <button class="speed-btn active" data-speed="slow">🐢 Slow</button>
+    <button class="speed-btn" data-speed="medium">🚶 Medium</button>
+    <button class="speed-btn" data-speed="fast">🐇 Fast</button>
+  </div>
+
+  <div class="canvas-container">
+    <canvas id="canvas" width="480" height="400"></canvas>
+    <div id="overlay">
+      <div class="overlay-title">Garden Snake 🌿</div>
+      <div class="overlay-msg">Guide your snake through the garden.<br>Eat the apples, avoid the walls!</div>
+      <button class="btn-primary" onclick="startGame()">🌱 Start Playing</button>
+    </div>
+  </div>
+
+  <div class="dpad">
+    <div class="dpad-row">
+      <div class="dpad-btn" id="dpad-up">▲</div>
+    </div>
+    <div class="dpad-row">
+      <div class="dpad-btn" id="dpad-left">◄</div>
+      <div class="dpad-btn" id="dpad-down">▼</div>
+      <div class="dpad-btn" id="dpad-right">►</div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn-primary" onclick="startGame()">▶ New Game</button>
+    <button class="btn-secondary" onclick="togglePause()">⏸ Pause</button>
+  </div>
+
+  <div class="controls-hint">
+    Arrow keys or WASD to move &nbsp;·&nbsp; Space to pause
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const overlay = document.getElementById('overlay');
+
+const COLS = 20, ROWS = 17;
+const CW = canvas.width / COLS;
+const CH = canvas.height / ROWS;
+
+const SPEEDS = { slow: 220, medium: 140, fast: 85 };
+let speed = 'slow';
+let interval = null;
+let paused = false;
+let gameRunning = false;
+
+let snake, dir, nextDir, apple, score, best, applesEaten;
+
+// Grass tile colors for background
+const grassColors = [];
+for (let r = 0; r < ROWS; r++) {
+  grassColors[r] = [];
+  for (let c = 0; c < COLS; c++) {
+    const v = 0.85 + Math.random() * 0.12;
+    const h = 100 + Math.floor(Math.random() * 20);
+    grassColors[r][c] = `hsl(${h}, ${Math.floor(40+Math.random()*15)}%, ${Math.floor(72+Math.random()*8)}%)`;
+  }
+}
+
+// Flowers scattered decoratively
+const flowers = [];
+function resetFlowers() {
+  flowers.length = 0;
+  for (let i = 0; i < 14; i++) {
+    flowers.push({ c: Math.floor(Math.random()*COLS), r: Math.floor(Math.random()*ROWS) });
+  }
+}
+
+function initGame() {
+  const startCol = Math.floor(COLS / 2);
+  const startRow = Math.floor(ROWS / 2);
+  snake = [
+    { c: startCol, r: startRow },
+    { c: startCol - 1, r: startRow },
+    { c: startCol - 2, r: startRow },
+  ];
+  dir = { c: 1, r: 0 };
+  nextDir = { c: 1, r: 0 };
+  score = 0;
+  applesEaten = 0;
+  best = parseInt(localStorage.getItem('gardenBest') || '0');
+  updateStats();
+  placeApple();
+  resetFlowers();
+}
+
+function placeApple() {
+  let pos;
+  do {
+    pos = { c: Math.floor(Math.random() * COLS), r: Math.floor(Math.random() * ROWS) };
+  } while (snake.some(s => s.c === pos.c && s.r === pos.r));
+  apple = pos;
+}
+
+function updateStats() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('best').textContent = best;
+  document.getElementById('apples').textContent = applesEaten;
+}
+
+function startGame() {
+  overlay.style.display = 'none';
+  if (interval) clearInterval(interval);
+  paused = false;
+  gameRunning = true;
+  initGame();
+  interval = setInterval(tick, SPEEDS[speed]);
+  draw();
+}
+
+function togglePause() {
+  if (!gameRunning) return;
+  paused = !paused;
+  if (!paused) {
+    interval = setInterval(tick, SPEEDS[speed]);
+    draw();
+  } else {
+    clearInterval(interval);
+    drawPauseOverlay();
+  }
+}
+
+function tick() {
+  dir = { ...nextDir };
+  const head = { c: snake[0].c + dir.c, r: snake[0].r + dir.r };
+
+  // Wall collision
+  if (head.c < 0 || head.c >= COLS || head.r < 0 || head.r >= ROWS) {
+    endGame(); return;
+  }
+  // Self collision
+  if (snake.some(s => s.c === head.c && s.r === head.r)) {
+    endGame(); return;
+  }
+
+  snake.unshift(head);
+
+  if (head.c === apple.c && head.r === apple.r) {
+    score += 10;
+    applesEaten++;
+    if (score > best) {
+      best = score;
+      localStorage.setItem('gardenBest', best);
+    }
+    updateStats();
+    placeApple();
+    // Move flower away from apple
+    flowers.forEach(f => {
+      if (f.c === apple.c && f.r === apple.r) {
+        f.c = Math.floor(Math.random()*COLS);
+        f.r = Math.floor(Math.random()*ROWS);
+      }
+    });
+  } else {
+    snake.pop();
+  }
+
+  draw();
+}
+
+function draw() {
+  // Background grass
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      ctx.fillStyle = grassColors[r][c];
+      ctx.fillRect(c * CW, r * CH, CW, CH);
+    }
+  }
+
+  // Grid lines (subtle)
+  ctx.strokeStyle = 'rgba(100,160,80,0.12)';
+  ctx.lineWidth = 0.5;
+  for (let c = 0; c <= COLS; c++) {
+    ctx.beginPath(); ctx.moveTo(c*CW, 0); ctx.lineTo(c*CW, canvas.height); ctx.stroke();
+  }
+  for (let r = 0; r <= ROWS; r++) {
+    ctx.beginPath(); ctx.moveTo(0, r*CH); ctx.lineTo(canvas.width, r*CH); ctx.stroke();
+  }
+
+  // Flowers (decorative, skip if on snake/apple)
+  const snakeSet = new Set(snake.map(s => `${s.c},${s.r}`));
+  flowers.forEach(f => {
+    if (snakeSet.has(`${f.c},${f.r}`) || (f.c===apple.c && f.r===apple.r)) return;
+    const x = f.c * CW + CW/2;
+    const y = f.r * CH + CH/2;
+    ctx.font = `${Math.floor(CW*0.65)}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.globalAlpha = 0.55;
+    ctx.fillText('🌼', x, y);
+    ctx.globalAlpha = 1;
+  });
+
+  // Apple
+  const ax = apple.c * CW + CW/2;
+  const ay = apple.r * CH + CH/2;
+  ctx.font = `${Math.floor(CW*0.82)}px serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('🍎', ax, ay);
+
+  // Snake body
+  snake.forEach((seg, i) => {
+    const x = seg.c * CW;
+    const y = seg.r * CH;
+    const pad = 2;
+    const r = 6;
+
+    if (i === 0) {
+      // Head
+      ctx.fillStyle = '#2d5a27';
+      ctx.shadowColor = 'rgba(45,90,39,0.5)';
+      ctx.shadowBlur = 8;
+      roundRect(ctx, x+pad, y+pad, CW-pad*2, CH-pad*2, r+2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Eyes
+      const ex1 = x + CW*0.3;
+      const ex2 = x + CW*0.7;
+      const ey  = y + CH*0.35;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(ex1, ey, 3, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ex2, ey, 3, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#1a3a16';
+      ctx.beginPath(); ctx.arc(ex1+dir.c, ey+dir.r, 1.5, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ex2+dir.c, ey+dir.r, 1.5, 0, Math.PI*2); ctx.fill();
+
+    } else {
+      // Body gradient green
+      const t = i / snake.length;
+      const g = Math.floor(90 + t * 50);
+      ctx.fillStyle = `hsl(115, 45%, ${30 + t*15}%)`;
+      roundRect(ctx, x+pad, y+pad, CW-pad*2, CH-pad*2, r);
+      ctx.fill();
+
+      // Scale dot
+      if (i % 2 === 0) {
+        ctx.fillStyle = 'rgba(255,255,255,0.15)';
+        ctx.beginPath();
+        ctx.arc(x+CW/2, y+CH/2, 3, 0, Math.PI*2);
+        ctx.fill();
+      }
+    }
+  });
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.lineTo(x+w-r, y);
+  ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+  ctx.lineTo(x+w, y+h-r);
+  ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  ctx.lineTo(x+r, y+h);
+  ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+  ctx.lineTo(x, y+r);
+  ctx.quadraticCurveTo(x, y, x+r, y);
+  ctx.closePath();
+}
+
+function drawPauseOverlay() {
+  draw();
+  ctx.fillStyle = 'rgba(245,240,232,0.82)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#2d5a27';
+  ctx.font = "bold 2rem 'Playfair Display', serif";
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('⏸ Paused', canvas.width/2, canvas.height/2 - 20);
+  ctx.font = "italic 1rem 'Lora', serif";
+  ctx.fillStyle = '#6b5040';
+  ctx.fillText('Press Space or Pause to continue', canvas.width/2, canvas.height/2 + 24);
+}
+
+function endGame() {
+  clearInterval(interval);
+  gameRunning = false;
+  draw();
+
+  // Show overlay
+  overlay.innerHTML = `
+    <div class="overlay-title">Well done! 🌸</div>
+    <div class="overlay-msg">You scored</div>
+    <div class="overlay-score">${score}</div>
+    <div class="overlay-msg" style="font-size:0.9rem">🍎 Apples eaten: ${applesEaten} &nbsp;·&nbsp; 🏆 Best: ${best}</div>
+    <div class="overlay-msg" style="font-size:0.85rem;margin-top:4px">Take a breath — you're doing great!</div>
+    <button class="btn-primary" onclick="startGame()" style="margin-top:8px">🌱 Play Again</button>
+  `;
+  overlay.style.display = 'flex';
+}
+
+// Keyboard
+document.addEventListener('keydown', e => {
+  const k = e.key;
+  if (k === ' ' || k === 'p' || k === 'P') { e.preventDefault(); togglePause(); return; }
+  if (!gameRunning || paused) return;
+  if ((k==='ArrowUp'||k==='w'||k==='W') && dir.r!==1)  nextDir={c:0,r:-1};
+  if ((k==='ArrowDown'||k==='s'||k==='S') && dir.r!==-1) nextDir={c:0,r:1};
+  if ((k==='ArrowLeft'||k==='a'||k==='A') && dir.c!==1)  nextDir={c:-1,r:0};
+  if ((k==='ArrowRight'||k==='d'||k==='D') && dir.c!==-1) nextDir={c:1,r:0};
+  e.preventDefault();
+});
+
+// D-Pad
+document.getElementById('dpad-up').addEventListener('click', () => { if(dir.r!==1) nextDir={c:0,r:-1}; });
+document.getElementById('dpad-down').addEventListener('click', () => { if(dir.r!==-1) nextDir={c:0,r:1}; });
+document.getElementById('dpad-left').addEventListener('click', () => { if(dir.c!==1) nextDir={c:-1,r:0}; });
+document.getElementById('dpad-right').addEventListener('click', () => { if(dir.c!==-1) nextDir={c:1,r:0}; });
+
+// Swipe
+let touchX, touchY;
+canvas.addEventListener('touchstart', e => {
+  touchX = e.touches[0].clientX;
+  touchY = e.touches[0].clientY;
+}, {passive:true});
+canvas.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - touchX;
+  const dy = e.changedTouches[0].clientY - touchY;
+  if (Math.abs(dx) > Math.abs(dy)) {
+    if (dx > 20 && dir.c !== -1) nextDir = {c:1,r:0};
+    if (dx < -20 && dir.c !== 1) nextDir = {c:-1,r:0};
+  } else {
+    if (dy > 20 && dir.r !== -1) nextDir = {c:0,r:1};
+    if (dy < -20 && dir.r !== 1) nextDir = {c:0,r:-1};
+  }
+}, {passive:true});
+
+// Speed buttons
+document.querySelectorAll('.speed-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    speed = btn.dataset.speed;
+    document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (gameRunning && !paused) {
+      clearInterval(interval);
+      interval = setInterval(tick, SPEEDS[speed]);
+    }
+  });
+});
+
+// Draw initial screen
+initGame();
+draw();
+</script>
+</body>
+</html>
